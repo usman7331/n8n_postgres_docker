@@ -3,3 +3,8 @@
 
 # os
 .DS_Store
+
+# runtime data (never commit)
+backups/
+.state/
+logs/

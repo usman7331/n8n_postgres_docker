@@ -228,15 +228,88 @@ cat backup.sql | docker compose exec -T postgres psql -U n8n -d n8n
 
 ---
 
+## Automation: auto-start, backups, auto-update
+
+### Auto-start
+
+- Both containers use `restart: unless-stopped`, so they come back after a crash.
+- Enable **Docker Desktop → Settings → General → Start Docker Desktop when you sign in**
+  so the stack returns after a reboot.
+
+### Backups
+
+```bash
+./scripts/backup.sh      # or: make backup
+```
+
+Creates in `./backups/`:
+
+- `n8n-<timestamp>.sql.gz` — the Postgres dump
+- `env-<timestamp>.env` — a copy of `.env` (the encryption key is required to
+  decrypt credentials stored in the dump)
+
+Both are gitignored. The last 10 copies are kept (`BACKUP_KEEP=10`).
+Restore with:
+
+```bash
+gunzip -c backups/n8n-<timestamp>.sql.gz | \
+  docker compose exec -T postgres psql -U n8n -d n8n
+```
+
+### Auto-update n8n every 15 days
+
+n8n never updates itself in Docker. `scripts/update-if-due.sh` does:
+
+1. Runs **daily** (via launchd), but only acts if **15 days** have passed
+   (`UPDATE_INTERVAL_DAYS`).
+2. Takes a backup.
+3. Pulls the newest n8n image.
+4. Recreates only n8n (Postgres is untouched).
+5. Waits for `http://localhost:5678/healthz`.
+6. On failure, **rolls back** to the previous image and shows a notification.
+
+Install the daily check:
+
+```bash
+./scripts/install-launchd.sh    # or: make install-autoupdate
+```
+
+It installs `~/Library/LaunchAgents/com.local.n8n.autoupdate.plist` (daily 03:00)
+and logs to `./logs/`. Docker Desktop must be running at that time; otherwise the
+check is skipped until the next day.
+
+Manual use:
+
+```bash
+make update         # apply only if 15 days passed
+make update-force   # update now
+make status         # last check + recent backups
+make uninstall-autoupdate
+```
+
+> **Postgres is not auto-updated** on purpose. `postgres:16-alpine` stays on
+> major 16; bump it manually and take a backup first.
+
+> **Rollback tag:** a failed update leaves the previous image tagged
+> `docker.n8n.io/n8nio/n8n:rollback`. To pin it deliberately, run:
+> `docker compose -f docker-compose.yml -f scripts/rollback.override.yml up -d n8n`
+
 ## Project structure
 
 ```
 n8n_postgres_docker/
-├── docker-compose.yml   # Postgres + n8n services, ports, volumes, healthcheck
-├── .env                 # your secrets (gitignored, created from .env.example)
-├── .env.example         # template with placeholder values
-├── .gitignore           # keeps .env and .DS_Store out of git
-└── README.md            # this file
+├── docker-compose.yml          # Postgres + n8n services, ports, volumes, healthcheck
+├── .env                        # your secrets (gitignored, from .env.example)
+├── .env.example                # template with placeholder values
+├── .gitignore                  # keeps .env, backups, logs, state out of git
+├── Makefile                    # short commands: up, backup, update, ...
+├── scripts/
+│   ├── backup.sh               # pg_dump + .env copy, keeps last 10
+│   ├── update-if-due.sh        # 15-day gated update with health check + rollback
+│   ├── rollback.override.yml   # pins n8n to the rollback tag
+│   ├── install-launchd.sh      # install the daily launchd check
+│   └── uninstall-launchd.sh    # remove it
+└── README.md                   # this file
 ```
 
 ## Defaults at a glance

@@ -1,0 +1,5 @@
+# Used only by scripts/update-if-due.sh when an update fails.
+# Pins n8n to the local rollback tag created from the previous image.
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:rollback
