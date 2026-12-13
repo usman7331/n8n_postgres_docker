@@ -1,0 +1,9 @@
+[Unit]
+Description=n8n update check (acts every 15 days)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/n8n
+ExecStart=/opt/n8n/scripts/update-if-due.sh

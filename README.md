@@ -294,6 +294,13 @@ make uninstall-autoupdate
 > `docker.n8n.io/n8nio/n8n:rollback`. To pin it deliberately, run:
 > `docker compose -f docker-compose.yml -f scripts/rollback.override.yml up -d n8n`
 
+## Deploy to Google Cloud
+
+To run this 24/7 on a VM instead of your Mac, see
+[`deploy/gce/README.md`](deploy/gce/README.md) — a from-zero guide
+(Google Cloud account → VM → n8n → HTTPS) plus scripts that provision the VM,
+install Docker, and set up daily backups and 15-day updates.
+
 ## Project structure
 
 ```

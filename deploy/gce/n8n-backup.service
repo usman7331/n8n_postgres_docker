@@ -1,0 +1,9 @@
+[Unit]
+Description=Backup n8n Postgres database
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/n8n
+ExecStart=/opt/n8n/scripts/backup.sh

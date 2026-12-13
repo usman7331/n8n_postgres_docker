@@ -1,0 +1,16 @@
+# Optional HTTPS reverse proxy for the n8n VM.
+# Install Caddy:  sudo apt install -y caddy
+# Edit the domain name, then:  sudo cp Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# After enabling HTTPS, update /opt/n8n/.env:
+#   N8N_HOST=n8n.example.com
+#   N8N_PROTOCOL=https
+#   N8N_EDITOR_BASE_URL=https://n8n.example.com
+#   WEBHOOK_URL=https://n8n.example.com/
+# then: cd /opt/n8n && docker compose up -d
+#
+# Point an A record for the domain at the VM's external IP first.
+
+n8n.example.com {
+	reverse_proxy 127.0.0.1:5678
+}
