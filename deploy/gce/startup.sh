@@ -54,6 +54,13 @@ fi
 
 docker compose up -d
 
+# Let the default login user (UID 1000) manage the stack without sudo
+APP_USER="$(getent passwd 1000 | cut -d: -f1 || true)"
+if [ -n "${APP_USER:-}" ]; then
+  chown -R "$APP_USER":"$APP_USER" /opt/n8n
+  usermod -aG docker "$APP_USER" || true
+fi
+
 # ---------- Daily backup + 15-day update timers ----------
 install -m 0644 deploy/gce/n8n-backup.service /etc/systemd/system/
 install -m 0644 deploy/gce/n8n-backup.timer   /etc/systemd/system/
