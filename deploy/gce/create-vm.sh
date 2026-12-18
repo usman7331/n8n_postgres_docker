@@ -23,11 +23,17 @@ MACHINE="${MACHINE:-e2-small}"
 DISK_SIZE="${DISK_SIZE:-30GB}"
 
 if [[ -z "${SOURCE_RANGE:-}" ]]; then
-  MY_IP="$(curl -fsS https://ifconfig.me || true)"
-  if [[ -n "$MY_IP" ]]; then
+  # Prefer IPv4 (works even if your ISP hands out IPv6 first)
+  MY_IP="$(curl -4 -fsS --max-time 10 https://api.ipify.org 2>/dev/null \
+        || curl -4 -fsS --max-time 10 https://ifconfig.me 2>/dev/null \
+        || true)"
+  if [[ "$MY_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     SOURCE_RANGE="$MY_IP/32"
+  elif [[ "$MY_IP" == *:* ]]; then
+    SOURCE_RANGE="$MY_IP/128"
   else
     echo "WARNING: could not detect your IP; opening 5678 to 0.0.0.0/0 is unsafe." >&2
+    echo "Set SOURCE_RANGE=<your-ip>/32 explicitly." >&2
     SOURCE_RANGE="0.0.0.0/0"
   fi
 fi
