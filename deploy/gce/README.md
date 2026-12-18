@@ -104,7 +104,31 @@ Create your owner account. You're live.
 
 ## 4. Add HTTPS with your own domain (recommended)
 
-Without HTTPS your password travels in plain text.
+Without HTTPS your password travels in plain text, and n8n blocks login over
+plain HTTP on a non-localhost address (secure-cookie warning).
+
+**Quick option — no domain needed:** `sslip.io` maps `<your-ip>` to a hostname.
+
+On your Mac, open the web ports:
+
+```bash
+gcloud compute firewall-rules create allow-web \
+  --allow tcp:80,tcp:443 --target-tags n8n --source-ranges 0.0.0.0/0
+```
+
+On the VM:
+
+```bash
+gcloud compute ssh n8n-vm --zone europe-west1-b
+cd /opt/n8n && sudo git pull
+sudo ./deploy/gce/enable-https.sh        # uses <VM-IP>.sslip.io
+```
+
+Open `https://<VM-IP>.sslip.io`. Then you can remove the raw port rule:
+`gcloud compute firewall-rules delete allow-n8n` (run on your Mac).
+
+**With your own domain:** point an A record at the VM IP first, then run
+`sudo ./deploy/gce/enable-https.sh n8n.example.com` on the VM.
 
 1. Point a DNS **A record** (e.g. `n8n.example.com`) at the VM's external IP:
    ```bash
