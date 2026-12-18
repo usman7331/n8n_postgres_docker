@@ -59,10 +59,11 @@ else
   echo "Firewall rule 'allow-n8n' already exists."
 fi
 
-ADDRESS_FLAG=()
 if [[ "${STATIC_IP:-0}" == "1" ]]; then
   gcloud compute addresses create "$INSTANCE-ip" --region "${ZONE%-*}" >/dev/null 2>&1 || true
   ADDRESS_FLAG=(--address "$(gcloud compute addresses describe "$INSTANCE-ip" --region "${ZONE%-*}" --format='get(address)')")
+else
+  ADDRESS_FLAG=()
 fi
 
 gcloud compute instances create "$INSTANCE" \
@@ -74,7 +75,7 @@ gcloud compute instances create "$INSTANCE" \
   --boot-disk-type pd-balanced \
   --tags n8n \
   --metadata-from-file startup-script="$HERE/startup.sh" \
-  "${ADDRESS_FLAG[@]}"
+  ${ADDRESS_FLAG[@]+"${ADDRESS_FLAG[@]}"}
 
 IP="$(gcloud compute instances describe "$INSTANCE" --zone "$ZONE" \
   --format='get(networkInterfaces[0].accessConfigs[0].natIP)')"
