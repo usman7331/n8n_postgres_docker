@@ -69,7 +69,7 @@ fi
 gcloud compute instances create "$INSTANCE" \
   --zone "$ZONE" \
   --machine-type "$MACHINE" \
-  --image-family ubuntu-2404-lts \
+  --image-family ubuntu-2404-lts-amd64 \
   --image-project ubuntu-os-cloud \
   --boot-disk-size "$DISK_SIZE" \
   --boot-disk-type pd-balanced \
